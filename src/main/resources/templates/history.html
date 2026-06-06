@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Analysis History — ResumeAI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Outfit:wght@400;500&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        :root {
+            --accent: #e94560; --dark: #1a1a2e;
+            --bg: #f8f7f4; --surface: #ffffff; --surf2: #f1f0ec;
+            --txt: #1a1a1a; --txt2: #6b6b6b; --border: rgba(0,0,0,0.1);
+        }
+        body { font-family: 'Outfit', sans-serif; background: var(--bg); color: var(--txt); min-height: 100vh; }
+        nav {
+            background: var(--surface); border-bottom: 0.5px solid var(--border);
+            padding: 0 2rem; height: 60px; display: flex; align-items: center;
+            justify-content: space-between; position: sticky; top: 0; z-index: 100;
+        }
+        .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .nav-logo-icon { width: 32px; height: 32px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; }
+        .nav-logo-icon i { color: white; font-size: 18px; }
+        .nav-logo-text { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--txt); }
+        .btn-back {
+            font-size: 13px; color: var(--txt2); text-decoration: none;
+            padding: 6px 12px; border-radius: 8px; background: var(--surf2);
+            display: flex; align-items: center; gap: 6px;
+        }
+        .page { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.5rem; }
+        h1 { font-family: 'DM Serif Display', serif; font-size: 2rem; margin-bottom: .5rem; }
+        .sub { font-size: 14px; color: var(--txt2); margin-bottom: 2rem; }
+        .history-table { width: 100%; border-collapse: collapse; }
+        .history-table th {
+            font-size: 11px; font-weight: 500; letter-spacing: .07em; text-transform: uppercase;
+            color: var(--txt2); padding: 8px 12px; border-bottom: 0.5px solid var(--border);
+            text-align: left;
+        }
+        .history-table td {
+            padding: 12px; border-bottom: 0.5px solid var(--border); font-size: 14px;
+            vertical-align: middle;
+        }
+        .history-table tr:hover td { background: var(--surf2); }
+        .score-pill {
+            display: inline-flex; align-items: center; justify-content: center;
+            width: 42px; height: 42px; border-radius: 50%;
+            font-weight: 500; font-size: 14px; font-family: 'DM Serif Display', serif;
+        }
+        .score-high { background: #EAF3DE; color: #3B6D11; }
+        .score-mid { background: #FAEEDA; color: #854F0B; }
+        .score-low { background: #FAECE7; color: #993C1D; }
+        .empty { text-align: center; padding: 4rem 2rem; color: var(--txt2); }
+        .empty i { font-size: 40px; display: block; margin-bottom: 1rem; opacity: .4; }
+        .empty a { color: var(--accent); text-decoration: none; }
+    </style>
+</head>
+<body>
+<nav>
+    <a class="nav-logo" href="/">
+        <div class="nav-logo-icon"><i class="ti ti-file-cv"></i></div>
+        <span class="nav-logo-text">ResumeAI</span>
+    </a>
+    <a class="btn-back" href="/"><i class="ti ti-arrow-left"></i> New analysis</a>
+</nav>
+
+<div class="page">
+    <h1>Analysis History</h1>
+    <p class="sub">All past resume analyses, most recent first.</p>
+
+    <div id="historyContent">
+        <div class="empty"><i class="ti ti-loader"></i> Loading…</div>
+    </div>
+</div>
+
+<script>
+    fetch('/api/history')
+        .then(r => r.json())
+        .then(data => {
+            const el = document.getElementById('historyContent');
+            if (!data.length) {
+                el.innerHTML = `<div class="empty">
+                    <i class="ti ti-file-off"></i>
+                    No analyses yet. <a href="/">Upload your first resume →</a>
+                </div>`;
+                return;
+            }
+            let rows = data.map(r => {
+                const scoreClass = r.score >= 75 ? 'score-high' : r.score >= 55 ? 'score-mid' : 'score-low';
+                const date = new Date(r.analyzedAt).toLocaleString();
+                return `<tr>
+                    <td><span class="score-pill ${scoreClass}">${r.score}</span></td>
+                    <td>${r.scoreLabel || '—'}</td>
+                    <td>${r.fileName || '—'}</td>
+                    <td style="color: var(--txt2); font-size: 13px">${date}</td>
+                </tr>`;
+            }).join('');
+            el.innerHTML = `<table class="history-table">
+                <thead><tr>
+                    <th>Score</th><th>Verdict</th><th>File</th><th>Date</th>
+                </tr></thead>
+                <tbody>${rows}</tbody>
+            </table>`;
+        })
+        .catch(() => {
+            document.getElementById('historyContent').innerHTML =
+                `<div class="empty"><i class="ti ti-alert-circle"></i> Could not load history.</div>`;
+        });
+</script>
+</body>
+</html>

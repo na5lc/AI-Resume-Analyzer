@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>ResumeAI — AI Resume Analyzer</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css"/>
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --accent: #e94560;
+            --dark: #1a1a2e;
+            --mint: #00b894;
+            --gold: #f5a623;
+            --bg: #f8f7f4;
+            --surface: #ffffff;
+            --surf2: #f1f0ec;
+            --txt: #1a1a1a;
+            --txt2: #6b6b6b;
+            --border: rgba(0,0,0,0.1);
+            --radius: 14px;
+            --shadow: 0 1px 3px rgba(0,0,0,0.07), 0 4px 16px rgba(0,0,0,0.05);
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: var(--bg);
+            color: var(--txt);
+            min-height: 100vh;
+        }
+
+        /* ── Nav ── */
+        nav {
+            background: var(--surface);
+            border-bottom: 0.5px solid var(--border);
+            padding: 0 2rem;
+            height: 60px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .nav-logo { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+        .nav-logo-icon {
+            width: 32px; height: 32px; background: var(--accent);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+        }
+        .nav-logo-icon i { color: white; font-size: 18px; }
+        .nav-logo-text { font-family: 'DM Serif Display', serif; font-size: 18px; color: var(--txt); }
+        .nav-links { display: flex; gap: 1rem; align-items: center; }
+        .nav-links a {
+            font-size: 14px; color: var(--txt2); text-decoration: none;
+            padding: 6px 12px; border-radius: 8px; transition: all .15s;
+        }
+        .nav-links a:hover { background: var(--surf2); color: var(--txt); }
+        .nav-badge {
+            background: #EAF3DE; color: #3B6D11;
+            font-size: 11px; padding: 3px 10px;
+            border-radius: 20px; font-weight: 500;
+        }
+
+        /* ── Layout ── */
+        .page { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+        /* ── Hero ── */
+        .hero { text-align: center; margin-bottom: 2.5rem; }
+        .hero h1 {
+            font-family: 'DM Serif Display', serif;
+            font-size: clamp(2rem, 5vw, 3rem);
+            color: var(--txt);
+            line-height: 1.1;
+            margin-bottom: .75rem;
+        }
+        .hero h1 em { color: var(--accent); font-style: italic; }
+        .hero p { font-size: 15px; color: var(--txt2); max-width: 480px; margin: 0 auto; line-height: 1.7; }
+
+        /* ── Upload card ── */
+        .upload-card {
+            background: var(--surface);
+            border: 0.5px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 2rem;
+            margin-bottom: 1rem;
+        }
+        .drop-zone {
+            border: 1.5px dashed var(--border);
+            border-radius: 12px;
+            padding: 2.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all .2s;
+            background: var(--surf2);
+            position: relative;
+            margin-bottom: 1.25rem;
+        }
+        .drop-zone.over, .drop-zone:hover { border-color: var(--accent); background: var(--surface); }
+        .drop-zone.has-file { border-color: var(--mint); border-style: solid; }
+        .drop-zone input[type="file"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+        .dz-icon {
+            width: 52px; height: 52px; background: var(--surface);
+            border: 0.5px solid var(--border); border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 1rem;
+        }
+        .dz-icon i { font-size: 24px; color: var(--txt2); }
+        .dz-title { font-size: 15px; font-weight: 500; margin-bottom: 4px; }
+        .dz-sub { font-size: 13px; color: var(--txt2); }
+        .dz-divider { display: flex; align-items: center; gap: 12px; margin: 1rem 0; }
+        .dz-divider hr { flex: 1; border: none; border-top: 0.5px solid var(--border); }
+        .dz-divider span { font-size: 12px; color: var(--txt2); }
+        .btn-browse {
+            background: var(--accent); color: white; border: none;
+            border-radius: 8px; padding: 9px 22px; font-size: 13px;
+            font-family: 'Outfit', sans-serif; font-weight: 500;
+            cursor: pointer; transition: opacity .2s;
+        }
+        .btn-browse:hover { opacity: .85; }
+
+        .job-row { display: flex; gap: 10px; }
+        .job-input {
+            flex: 1; background: var(--surf2);
+            border: 0.5px solid var(--border); border-radius: 10px;
+            padding: 11px 14px; font-size: 14px; font-family: 'Outfit', sans-serif;
+            color: var(--txt); outline: none; transition: border-color .2s;
+        }
+        .job-input:focus { border-color: var(--accent); }
+        .job-input::placeholder { color: var(--txt2); }
+        .btn-analyze {
+            background: var(--dark); color: white; border: none;
+            border-radius: 10px; padding: 11px 22px; font-size: 14px;
+            font-family: 'Outfit', sans-serif; font-weight: 500;
+            cursor: pointer; display: flex; align-items: center; gap: 8px;
+            transition: background .2s; white-space: nowrap;
+        }
+        .btn-analyze:hover { background: var(--accent); }
+        .btn-analyze:disabled { opacity: .5; cursor: not-allowed; }
+        .btn-analyze i { font-size: 16px; }
+
+        /* ── Progress ── */
+        .progress-wrap { margin: 1rem 0; display: none; }
+        .progress-wrap.show { display: block; }
+        .progress-label { font-size: 13px; color: var(--txt2); margin-bottom: 6px; display: flex; justify-content: space-between; }
+        .progress-bar { height: 4px; background: var(--surf2); border-radius: 2px; overflow: hidden; }
+        .progress-fill { height: 100%; background: var(--accent); border-radius: 2px; width: 0%; transition: width .12s linear; }
+
+        /* ── Results ── */
+        .results { display: none; }
+        .results.show { display: block; }
+
+        .score-banner {
+            background: var(--surface); border: 0.5px solid var(--border);
+            border-radius: var(--radius); box-shadow: var(--shadow);
+            padding: 1.5rem; margin-bottom: 1rem;
+            display: flex; align-items: center; gap: 1.5rem;
+        }
+        .score-ring { position: relative; width: 96px; height: 96px; flex-shrink: 0; }
+        .score-ring svg { transform: rotate(-90deg); }
+        .score-ring circle { fill: none; stroke-width: 8; }
+        .ring-bg { stroke: var(--surf2); }
+        .ring-fill { stroke: var(--accent); stroke-linecap: round; transition: stroke-dashoffset 1.2s cubic-bezier(.4,0,.2,1); }
+        .score-num {
+            position: absolute; inset: 0;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+        }
+        .score-num .num { font-family: 'DM Serif Display', serif; font-size: 28px; line-height: 1; color: var(--txt); }
+        .score-num .denom { font-size: 11px; color: var(--txt2); }
+        .score-info h2 { font-size: 18px; font-weight: 500; margin-bottom: 6px; }
+        .score-info p { font-size: 13px; color: var(--txt2); line-height: 1.65; margin-bottom: 10px; }
+        .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tag { font-size: 11px; padding: 3px 11px; border-radius: 20px; font-weight: 500; }
+        .tag-green { background: #EAF3DE; color: #3B6D11; }
+        .tag-red { background: #FAECE7; color: #993C1D; }
+        .tag-gold { background: #FAEEDA; color: #854F0B; }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+        @media (max-width: 560px) { .grid-2 { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--surface); border: 0.5px solid var(--border);
+            border-radius: var(--radius); box-shadow: var(--shadow); padding: 1.25rem;
+        }
+        .card-title {
+            font-size: 11px; font-weight: 500; letter-spacing: .07em;
+            text-transform: uppercase; color: var(--txt2);
+            margin-bottom: 1rem; display: flex; align-items: center; gap: 6px;
+        }
+        .card-title i { font-size: 15px; }
+
+        .skill-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+        .skill-name { font-size: 13px; min-width: 90px; }
+        .skill-bar { flex: 1; height: 4px; background: var(--surf2); border-radius: 2px; }
+        .skill-fill { height: 100%; background: var(--accent); border-radius: 2px; width: 0%; transition: width 1.3s ease; }
+        .skill-pct { font-size: 11px; color: var(--txt2); font-family: 'DM Mono', monospace; min-width: 32px; text-align: right; }
+
+        .gap-row { display: flex; gap: 10px; padding: 9px 0; border-bottom: 0.5px solid var(--border); }
+        .gap-row:last-child { border-bottom: none; }
+        .gap-row i { font-size: 16px; color: var(--accent); flex-shrink: 0; margin-top: 1px; }
+        .gap-row .gap-text { font-size: 13px; line-height: 1.5; }
+        .gap-row .gap-hint { font-size: 12px; color: var(--txt2); margin-top: 2px; }
+
+        .suggest-item {
+            display: flex; align-items: center; gap: 10px;
+            padding: 10px 12px; background: var(--surf2);
+            border-radius: 8px; margin-bottom: 6px;
+            font-size: 13px; color: var(--txt);
+        }
+        .suggest-item i { font-size: 16px; color: var(--txt2); flex-shrink: 0; }
+
+        .quick-actions { display: flex; gap: 8px; margin-top: 1rem; flex-wrap: wrap; }
+        .quick-btn {
+            flex: 1; min-width: 160px;
+            background: var(--surface); border: 0.5px solid var(--border);
+            border-radius: 10px; padding: 10px 14px; font-size: 13px;
+            font-family: 'Outfit', sans-serif; color: var(--txt);
+            cursor: pointer; display: flex; align-items: center;
+            justify-content: center; gap: 6px; transition: all .15s;
+            box-shadow: var(--shadow);
+        }
+        .quick-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .quick-btn i { font-size: 15px; }
+
+        /* ── Error toast ── */
+        .toast {
+            position: fixed; bottom: 2rem; left: 50%; transform: translateX(-50%) translateY(80px);
+            background: #1a1a1a; color: white; padding: 12px 20px;
+            border-radius: 10px; font-size: 14px; z-index: 999;
+            transition: transform .3s; pointer-events: none;
+        }
+        .toast.show { transform: translateX(-50%) translateY(0); }
+
+        /* ── Footer ── */
+        footer {
+            text-align: center; padding: 2rem;
+            font-size: 12px; color: var(--txt2);
+            border-top: 0.5px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+<nav>
+    <a class="nav-logo" href="/">
+        <div class="nav-logo-icon"><i class="ti ti-file-cv"></i></div>
+        <span class="nav-logo-text">ResumeAI</span>
+    </a>
+    <div class="nav-links">
+        <span class="nav-badge">Powered by Claude</span>
+        <a href="/history"><i class="ti ti-history"></i> History</a>
+    </div>
+</nav>
+
+<div class="page">
+    <div class="hero">
+        <h1>Analyze your resume<br>with <em>AI precision</em></h1>
+        <p>Upload your resume, optionally add a job description, and get instant AI-powered feedback — score, skill gaps, and tailored suggestions.</p>
+    </div>
+
+    <!-- Upload Card -->
+    <div class="upload-card">
+        <div class="drop-zone" id="dropZone">
+            <input type="file" id="fileInput" accept=".pdf,.docx,.txt"/>
+            <div class="dz-icon"><i class="ti ti-file-text"></i></div>
+            <div class="dz-title" id="dzTitle">Drop your resume here</div>
+            <div class="dz-sub" id="dzSub">PDF, DOCX, or TXT · up to 10 MB</div>
+            <div class="dz-divider"><hr><span>or</span><hr></div>
+            <button class="btn-browse" onclick="document.getElementById('fileInput').click(); event.stopPropagation();">Browse files</button>
+        </div>
+
+        <div class="job-row">
+            <input class="job-input" id="jobInput"
+                   placeholder="Paste job description or role title (optional)..."/>
+            <button class="btn-analyze" id="analyzeBtn" onclick="runAnalysis()">
+                <i class="ti ti-sparkles"></i> Analyze
+            </button>
+        </div>
+
+        <div class="progress-wrap" id="progressWrap">
+            <div class="progress-label">
+                <span id="progressLabel">Extracting text…</span>
+                <span id="progressPct">0%</span>
+            </div>
+            <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        </div>
+    </div>
+
+    <!-- Results -->
+    <div class="results" id="results">
+        <!-- Score Banner -->
+        <div class="score-banner">
+            <div class="score-ring">
+                <svg width="96" height="96" viewBox="0 0 96 96">
+                    <circle class="ring-bg" cx="48" cy="48" r="40"/>
+                    <circle class="ring-fill" id="ringFill" cx="48" cy="48" r="40"
+                            stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+                </svg>
+                <div class="score-num">
+                    <span class="num" id="scoreNum">0</span>
+                    <span class="denom">/ 100</span>
+                </div>
+            </div>
+            <div class="score-info">
+                <h2 id="scoreLabel">—</h2>
+                <p id="scoreSummary">—</p>
+                <div class="tags" id="scoreTags"></div>
+            </div>
+        </div>
+
+        <!-- Keyword Match + Gaps -->
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><i class="ti ti-chart-bar"></i> Keyword match</div>
+                <div id="skillsList"></div>
+            </div>
+            <div class="card">
+                <div class="card-title"><i class="ti ti-alert-triangle"></i> Gaps detected</div>
+                <div id="gapsList"></div>
+            </div>
+        </div>
+
+        <!-- Suggestions -->
+        <div class="card" style="margin-bottom: 1rem">
+            <div class="card-title"><i class="ti ti-checklist"></i> Top recommendations</div>
+            <div id="suggestList"></div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions">
+            <a class="quick-btn" href="mailto:?subject=My%20Resume%20Analysis">
+                <i class="ti ti-mail"></i> Share via email
+            </a>
+            <button class="quick-btn" onclick="window.print()">
+                <i class="ti ti-printer"></i> Print report
+            </button>
+            <a class="quick-btn" href="/history">
+                <i class="ti ti-history"></i> View history
+            </a>
+        </div>
+    </div>
+</div>
+
+<footer>
+    &copy; 2025 ResumeAI &mdash; Built with Spring Boot &amp; Claude API
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    let selectedFile = null;
+
+    // ── Drag & drop ──────────────────────────────────────────
+    const dropZone = document.getElementById('dropZone');
+    const fileInput = document.getElementById('fileInput');
+
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('over'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('over'));
+    dropZone.addEventListener('drop', e => {
+        e.preventDefault(); dropZone.classList.remove('over');
+        if (e.dataTransfer.files[0]) setFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', e => { if (e.target.files[0]) setFile(e.target.files[0]); });
+
+    function setFile(f) {
+        selectedFile = f;
+        dropZone.classList.add('has-file');
+        document.getElementById('dzTitle').textContent = f.name;
+        document.getElementById('dzSub').textContent =
+            (f.size / 1024).toFixed(0) + ' KB · ready to analyze';
+    }
+
+    // ── Progress animation ───────────────────────────────────
+    let prog = 0, progTimer;
+    function animateProgress(to, label, cb) {
+        document.getElementById('progressLabel').textContent = label;
+        clearInterval(progTimer);
+        progTimer = setInterval(() => {
+            if (prog >= to) { clearInterval(progTimer); if (cb) cb(); return; }
+            prog++;
+            document.getElementById('progressFill').style.width = prog + '%';
+            document.getElementById('progressPct').textContent = prog + '%';
+        }, 18);
+    }
+
+    // ── Analysis ─────────────────────────────────────────────
+    async function runAnalysis() {
+        if (!selectedFile) { showToast('Please upload a resume file first.'); return; }
+
+        const btn = document.getElementById('analyzeBtn');
+        btn.disabled = true;
+        prog = 0;
+        document.getElementById('progressFill').style.width = '0%';
+        document.getElementById('progressWrap').classList.add('show');
+        document.getElementById('results').classList.remove('show');
+
+        animateProgress(30, 'Reading resume…');
+
+        const formData = new FormData();
+        formData.append('file', selectedFile);
+        formData.append('jobDescription', document.getElementById('jobInput').value.trim());
+
+        try {
+            animateProgress(65, 'Sending to Claude AI…');
+            const res = await fetch('/api/analyze', { method: 'POST', body: formData });
+            const data = await res.json();
+
+            animateProgress(100, 'Rendering results…', () => {
+                document.getElementById('progressWrap').classList.remove('show');
+                if (data.success) renderResults(data);
+                else showToast(data.errorMessage || 'Analysis failed. Please try again.');
+                btn.disabled = false;
+            });
+        } catch (err) {
+            document.getElementById('progressWrap').classList.remove('show');
+            showToast('Network error. Is the server running?');
+            btn.disabled = false;
+        }
+    }
+
+    // ── Render results ───────────────────────────────────────
+    function renderResults(d) {
+        const circumference = 2 * Math.PI * 40;
+        const offset = circumference - (d.score / 100) * circumference;
+        setTimeout(() => {
+            document.getElementById('ringFill').style.strokeDashoffset = offset;
+        }, 80);
+
+        let n = 0;
+        const numEl = document.getElementById('scoreNum');
+        const counter = setInterval(() => {
+            n += 2; if (n >= d.score) { n = d.score; clearInterval(counter); }
+            numEl.textContent = n;
+        }, 18);
+
+        document.getElementById('scoreLabel').textContent = d.label;
+        document.getElementById('scoreSummary').textContent = d.summary;
+
+        const tagsEl = document.getElementById('scoreTags');
+        tagsEl.innerHTML = '';
+        (d.tags || []).forEach((t, i) => {
+            const cls = (d.tagTypes[i] || 'green') === 'red' ? 'tag-red'
+                : (d.tagTypes[i] === 'gold' ? 'tag-gold' : 'tag-green');
+            tagsEl.innerHTML += `<span class="tag ${cls}">${t}</span>`;
+        });
+
+        const skillsEl = document.getElementById('skillsList');
+        skillsEl.innerHTML = '';
+        (d.skills || []).forEach(s => {
+            skillsEl.innerHTML += `<div class="skill-row">
+                <span class="skill-name">${s.name}</span>
+                <div class="skill-bar"><div class="skill-fill" data-pct="${s.pct}"></div></div>
+                <span class="skill-pct">${s.pct}%</span>
+            </div>`;
+        });
+
+        const gapsEl = document.getElementById('gapsList');
+        gapsEl.innerHTML = '';
+        (d.gaps || []).forEach(g => {
+            gapsEl.innerHTML += `<div class="gap-row">
+                <i class="ti ti-circle-x"></i>
+                <div><div class="gap-text">${g.text}</div><div class="gap-hint">${g.hint}</div></div>
+            </div>`;
+        });
+
+        const sugEl = document.getElementById('suggestList');
+        sugEl.innerHTML = '';
+        (d.suggestions || []).forEach(s => {
+            sugEl.innerHTML += `<div class="suggest-item">
+                <i class="ti ti-arrow-right"></i>${s}
+            </div>`;
+        });
+
+        document.getElementById('results').classList.add('show');
+        document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+        setTimeout(() => {
+            document.querySelectorAll('.skill-fill').forEach(el => {
+                el.style.width = el.dataset.pct + '%';
+            });
+        }, 200);
+    }
+
+    // ── Toast ────────────────────────────────────────────────
+    function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg; t.classList.add('show');
+        setTimeout(() => t.classList.remove('show'), 3500);
+    }
+</script>
+</body>
+</html>
